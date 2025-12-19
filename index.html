@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>SEDULUR FOTOCOPY - Upload Order</title>
+
+<style>
+body{font-family:Arial;background:#f2f2f2;padding:20px}
+.container{max-width:500px;margin:auto;background:white;padding:20px;border-radius:12px;box-shadow:0 10px 25px rgba(0,0,0,.1)}
+h2{text-align:center}
+input,select,textarea{
+ width:100%;padding:10px;
+ border-radius:8px;border:1px solid #ddd;
+ margin-top:5px;margin-bottom:12px
+}
+button{
+ width:100%;padding:12px;
+ background:#007bff;color:white;
+ border-radius:8px;font-size:16px;
+ border:none;cursor:pointer
+}
+button:hover{background:#0056b3}
+.price{background:#000;color:#fff;padding:10px;border-radius:10px;text-align:center;font-size:18px}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+<h2>SEDULUR FOTOCOPY</h2>
+<p style="text-align:center">Upload Dokumen Untuk Dicetak</p>
+
+<label>Nama</label>
+<input id="name" required>
+
+<label>Nomor WhatsApp</label>
+<input id="wa" required>
+
+<label>File (PDF / Word)</label>
+<input type="file" id="file" accept=".pdf,.doc,.docx" required>
+
+<label>Jumlah Copy</label>
+<input type="number" id="copy" value="1" required>
+
+<label>Jenis Cetak</label>
+<select id="type">
+<option value="hitam">Hitam Putih</option>
+<option value="warna">Warna</option>
+</select>
+
+<label>Catatan</label>
+<textarea id="note" rows="3"></textarea>
+
+<div class="price" id="priceText">Total: Rp 0</div>
+
+<button onclick="uploadFile()">Kirim Order</button>
+</div>
+
+
+<!-- ---------- Firebase ---------- -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-storage.js";
+
+// ----------------------
+// GANTI DENGAN DATA FIREBASE ANDA
+// ----------------------
+const firebaseConfig = {
+  apiKey: "ISI API KEY",
+  authDomain: "ISI",
+  projectId: "ISI",
+  storageBucket: "ISI",
+  messagingSenderId: "ISI",
+  appId: "ISI"
+};
+
+// Init
+const app = initializeApp(firebaseConfig);
+const storage = getStorage(app);
+
+// ---------- AUTO PRICE ----------
+const copyInput = document.getElementById("copy");
+const typeInput = document.getElementById("type");
+const priceBox = document.getElementById("priceText");
+
+function updatePrice(){
+ let base = typeInput.value === "warna" ? 1500 : 300;
+ let total = base * Number(copyInput.value);
+ priceBox.innerHTML = "Total: Rp " + total.toLocaleString();
+}
+copyInput.oninput = updatePrice;
+typeInput.onchange = updatePrice;
+updatePrice();
+
+async function uploadFile(){
+ let name = document.getElementById("name").value;
+ let wa = document.getElementById("wa").value;
+ let file = document.getElementById("file").files[0];
+ let copy = document.getElementById("copy").value;
+ let type = document.getElementById("type").value;
+ let note = document.getElementById("note").value;
+
+ if(!file){alert("File belum dipilih!"); return;}
+
+ let filename = Date.now() + "_" + file.name;
+ let storageRef = ref(storage, "orders/" + filename);
+
+ await uploadBytes(storageRef, file);
+ let url = await getDownloadURL(storageRef);
+
+ alert("Order berhasil dikirim!");
+
+ let text = 
+ `ORDER BARU - SEDULUR FOTOCOPY
+Nama: ${name}
+WA: ${wa}
+Copy: ${copy}
+Cetak: ${type}
+Catatan: ${note}
+File: ${url}`;
+
+ window.location.href =
+ "https://wa.me/6288980484642?text=" + encodeURIComponent(text);
+}
+</script>
+
+</body>
+</html>
